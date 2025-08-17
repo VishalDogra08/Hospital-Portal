@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospital Portal - Patient Management</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .modal-backdrop {
+            background-color: rgba(0,0,0,0.6);
+        }
+        .modal {
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #888; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #555; }
+        /* Pagination button disabled style */
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        /* --- Animation Keyframes --- */
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        /* --- Animation Classes --- */
+        .animate-fadeInUp {
+            animation: fadeInUp 0.5s ease-out forwards;
+        }
+        .animate-fadeIn {
+            animation: fadeIn 0.3s ease-in-out forwards;
+        }
+        /* Staggered animation for table rows */
+        #patients-table-body tr {
+            opacity: 0;
+            animation: fadeInUp 0.5s ease-out forwards;
+        }
+        /* New background pattern with medical icons */
+        .card-bg {
+            background-color: #ffffff;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100'%3E%3Cg fill-rule='evenodd'%3E%3Cg fill='%23eef2ff' fill-opacity='0.6'%3E%3Cpath opacity='.5' d='M96 95h4v1h-4v4h-1v-4h-4v-1h4v-4h1v4zM4 95h4v1H4v4H3v-4H0v-1h3v-4h1v4zM96 5h4v1h-4v4h-1V6h-4V5h4V1h1v4zM4 5h4v1H4v4H3V6H0V5h3V1h1v4z'/%3E%3Cpath d='M28 79a3 3 0 1 1 6 0 3 3 0 0 1-6 0zM18 19a3 3 0 1 1 6 0 3 3 0 0 1-6 0zM68 19a3 3 0 1 1 6 0 3 3 0 0 1-6 0zM88 39a3 3 0 1 1 6 0 3 3 0 0 1-6 0zM48 39a3 3 0 1 1 6 0 3 3 0 0 1-6 0z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+    </style>
+</head>
+<body class="text-gray-800">
+
+    <!-- Main Container -->
+    <div class="container mx-auto p-4 md:p-8">
+
+        <!-- Header -->
+        <header class="mb-8 p-6 bg-white rounded-2xl shadow-lg relative overflow-hidden animate-fadeInUp card-bg" style="animation-delay: 0.1s;">
+            <div class="relative flex flex-col md:flex-row justify-between items-center">
+                <div class="flex items-center gap-4">
+                    <div class="bg-blue-600 p-3 rounded-full text-white shadow-lg">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" viewBox="0 0 20 20" fill="currentColor">
+                          <path fill-rule="evenodd" d="M10 2a.75.75 0 01.75.75v4.5h4.5a.75.75 0 010 1.5h-4.5v4.5a.75.75 0 01-1.5 0v-4.5h-4.5a.75.75 0 010-1.5h4.5v-4.5A.75.75 0 0110 2zM1 10a9 9 0 1118 0 9 9 0 01-18 0z" clip-rule="evenodd" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl md:text-4xl font-bold text-blue-700">Hospital Portal</h1>
+                        <p class="text-gray-500 mt-1">Patient Registration & Management</p>
+                    </div>
+                </div>
+                <div id="auth-status" class="mt-4 md:mt-0 text-xs text-right text-gray-400">Status: Online</div>
+            </div>
+        </header>
+
+        <!-- Patient Registration Form -->
+        <div class="bg-white p-6 md:p-8 rounded-2xl shadow-lg mb-8 animate-fadeInUp card-bg" style="animation-delay: 0.2s;">
+            <h2 class="text-2xl font-semibold mb-6 border-b pb-4">Register New Patient</h2>
+            <form id="add-patient-form" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div>
+                    <label for="patient-name" class="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                    <input type="text" id="patient-name" required class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:shadow-outline transition duration-150 ease-in-out">
+                </div>
+                <div>
+                    <label for="patient-dob" class="block text-sm font-medium text-gray-700 mb-1">Date of Birth</label>
+                    <input type="date" id="patient-dob" required class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:shadow-outline transition duration-150 ease-in-out">
+                </div>
+                 <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
+                    <select id="patient-status" class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:shadow-outline transition duration-150 ease-in-out">
+                        <option value="general">General Public</option>
+                        <option value="employee">Employee</option>
+                        <option value="family">Employee's Family Member</option>
+                    </select>
+                </div>
+                <div id="employee-id-wrapper" class="hidden">
+                    <label for="employee-id" class="block text-sm font-medium text-gray-700 mb-1">Employee ID</label>
+                    <input type="text" id="employee-id" placeholder="e.g., H12345" class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:shadow-outline transition duration-150 ease-in-out">
+                </div>
+                <div>
+                    <label for="visit-type" class="block text-sm font-medium text-gray-700 mb-1">Visit Type</label>
+                    <select id="visit-type" required class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:shadow-outline transition duration-150 ease-in-out">
+                        <option value="opd">OPD</option>
+                        <option value="emergency">Emergency</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="department" class="block text-sm font-medium text-gray-700 mb-1">Department</label>
+                    <select id="department" required class="w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:shadow-outline transition duration-150 ease-in-out">
+                        <option value="General Physician">General Physician</option>
+                        <option value="Gynaecology">Gynaecology</option>
+                        <option value="Orthopedics">Orthopedics</option>
+                        <option value="Pediatrics">Pediatrics</option>
+                        <option value="Cardiology">Cardiology</option>
+                        <option value="Neurology">Neurology</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2 lg:col-span-3 text-right mt-4">
+                    <button type="submit" class="bg-blue-600 text-white font-bold px-8 py-3 rounded-lg hover:bg-blue-700 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-all transform hover:scale-105 active:scale-95 shadow-md">
+                        <i class="fas fa-user-plus mr-2"></i> Register Patient
+                    </button>
+                </div>
+            </form>
+        </div>
+
+        <!-- Patient List -->
+        <div class="bg-white p-6 md:p-8 rounded-2xl shadow-lg animate-fadeInUp card-bg" style="animation-delay: 0.3s;">
+            <h2 class="text-2xl font-semibold mb-4">Patient Records</h2>
+            <!-- Filters -->
+            <div class="flex flex-col md:flex-row gap-4 mb-6">
+                <input type="text" id="search-input" placeholder="Search by name or ID..." class="flex-grow w-full px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:shadow-outline transition duration-150 ease-in-out">
+                <select id="age-filter" class="w-full md:w-auto px-4 py-2 bg-gray-50 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:shadow-outline transition duration-150 ease-in-out">
+                    <option value="all">All Age Groups</option>
+                    <option value="child">Child (0-17)</option>
+                    <option value="adult">Adult (18-49)</option>
+                    <option value="senior">Senior (50+)</option>
+                </select>
+            </div>
+            <!-- Table -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="p-4 font-semibold">Name</th>
+                            <th class="p-4 font-semibold">Age</th>
+                            <th class="p-4 font-semibold">Visit Type</th>
+                            <th class="p-4 font-semibold">Fee</th>
+                            <th class="p-4 font-semibold">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="patients-table-body">
+                        <tr><td colspan="5" class="text-center p-8" id="loading-state">
+                            <i class="fas fa-spinner fa-spin fa-2x text-blue-500"></i>
+                            <p class="mt-2 text-gray-500">Loading patient records...</p>
+                        </td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <!-- Pagination Controls -->
+            <div id="pagination-controls" class="flex justify-between items-center mt-6 pt-4 border-t">
+                <button id="prev-page-btn" class="pagination-btn bg-gray-200 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-gray-300 hover:shadow-md transition-all transform hover:scale-105 active:scale-95"><i class="fas fa-arrow-left mr-2"></i> Previous</button>
+                <span id="page-info" class="text-gray-600 font-medium">Page 1 of 1</span>
+                <button id="next-page-btn" class="pagination-btn bg-gray-200 text-gray-700 font-semibold px-4 py-2 rounded-lg hover:bg-gray-300 hover:shadow-md transition-all transform hover:scale-105 active:scale-95">Next <i class="fas fa-arrow-right ml-2"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Patient Details Modal -->
+    <div id="details-modal" class="fixed inset-0 modal-backdrop flex items-center justify-center p-4 hidden animate-fadeIn">
+        <div class="modal bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col transform transition-transform scale-95">
+            <div class="p-6 border-b flex justify-between items-center">
+                <h2 class="text-2xl font-bold">Patient Details</h2>
+                <button class="modal-close-btn text-gray-500 hover:text-gray-800 text-3xl leading-none">&times;</button>
+            </div>
+            <div id="details-modal-body" class="p-6 overflow-y-auto"></div>
+            <div class="p-4 bg-gray-50 border-t flex justify-end">
+                 <button class="modal-close-btn bg-gray-200 text-gray-700 font-semibold px-6 py-2 rounded-lg hover:bg-gray-300 transition">Close</button>
+            </div>
+        </div>
+    </div>
+    
+    <script type="module">
+        // --- CONSTANTS ---
+        const ROWS_PER_PAGE = 10;
+        const LS_KEYS = {
+            PATIENTS: 'hospitalPortal.patients',
+            APPOINTMENTS: 'hospitalPortal.appointments',
+            PRESCRIPTIONS: 'hospitalPortal.prescriptions'
+        };
+        
+        // --- APPLICATION STATE ---
+        const state = {
+            allPatients: [],
+            filteredPatients: [],
+            currentPage: 1,
+        };
+
+        // --- DOM ELEMENT SELECTORS ---
+        const ui = {
+            addPatientForm: document.getElementById('add-patient-form'),
+            patientStatusSelect: document.getElementById('patient-status'),
+            employeeIdWrapper: document.getElementById('employee-id-wrapper'),
+            patientsTableBody: document.getElementById('patients-table-body'),
+            loadingState: document.getElementById('loading-state'),
+            authStatus: document.getElementById('auth-status'),
+            searchInput: document.getElementById('search-input'),
+            ageFilter: document.getElementById('age-filter'),
+            detailsModal: document.getElementById('details-modal'),
+            detailsModalBody: document.getElementById('details-modal-body'),
+            prevPageBtn: document.getElementById('prev-page-btn'),
+            nextPageBtn: document.getElementById('next-page-btn'),
+            pageInfo: document.getElementById('page-info'),
+        };
+
+        // --- LOCALSTORAGE API ---
+
+        /**
+         * Generic function to get data from localStorage.
+         * @param {string} key - The localStorage key.
+         * @returns {Array} The parsed data or an empty array.
+         */
+        const getFromLS = (key) => JSON.parse(localStorage.getItem(key)) || [];
+
+        /**
+         * Generic function to save data to localStorage.
+         * @param {string} key - The localStorage key.
+         * @param {Array} data - The data to save.
+         */
+        const saveToLS = (key, data) => localStorage.setItem(key, JSON.stringify(data));
+        
+        const db = {
+            patients: {
+                getAll: () => getFromLS(LS_KEYS.PATIENTS),
+                saveAll: (patients) => saveToLS(LS_KEYS.PATIENTS, patients),
+                add: (patient) => {
+                    const patients = db.patients.getAll();
+                    patients.push({ ...patient, id: crypto.randomUUID(), createdAt: new Date().toISOString() });
+                    db.patients.saveAll(patients);
+                },
+                delete: (id) => {
+                    let patients = db.patients.getAll();
+                    patients = patients.filter(p => p.id !== id);
+                    db.patients.saveAll(patients);
+                }
+            },
+            appointments: {
+                getForPatient: (patientId) => getFromLS(LS_KEYS.APPOINTMENTS).filter(a => a.patientId === patientId),
+                add: (appointment) => {
+                    const all = getFromLS(LS_KEYS.APPOINTMENTS);
+                    all.push({ ...appointment, id: crypto.randomUUID() });
+                    saveToLS(LS_KEYS.APPOINTMENTS, all);
+                }
+            },
+            prescriptions: {
+                getForPatient: (patientId) => getFromLS(LS_KEYS.PRESCRIPTIONS).filter(p => p.patientId === patientId),
+                add: (prescription) => {
+                    const all = getFromLS(LS_KEYS.PRESCRIPTIONS);
+                    all.push({ ...prescription, id: crypto.randomUUID(), createdAt: new Date().toISOString() });
+                    saveToLS(LS_KEYS.PRESCRIPTIONS, all);
+                }
+            }
+        };
+
+        // --- BUSINESS LOGIC ---
+        const calculateAge = (dobString) => {
+            const dob = new Date(dobString);
+            const today = new Date();
+            let age = today.getFullYear() - dob.getFullYear();
+            const monthDiff = today.getMonth() - dob.getMonth();
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < dob.getDate())) {
+                age--;
+            }
+            return age;
+        };
+
+        const calculateFee = ({ age, status }) => {
+            if (status === 'employee') return 150;
+            if (status === 'family' && age < 24) return 0;
+            if (age >= 50) return 300;
+            return 500;
+        };
+
+        // --- UI RENDERING ---
+        function createPatientRow(patient, index) {
+            const age = calculateAge(patient.dob);
+            const fee = calculateFee({ age, status: patient.status });
+            const visitTypeClass = patient.visitType === 'emergency' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800';
+            
+            const row = document.createElement('tr');
+            row.className = 'border-b hover:bg-gray-50 transition-colors duration-200';
+            row.style.animationDelay = `${index * 0.05}s`;
+            row.innerHTML = `
+                <td class="p-4 font-medium">${patient.name}</td>
+                <td class="p-4">${age}</td>
+                <td class="p-4"><span class="px-2 py-1 text-xs font-semibold rounded-full ${visitTypeClass}">${patient.visitType.toUpperCase()}</span></td>
+                <td class="p-4 font-semibold">₹${fee}</td>
+                <td class="p-4">
+                    <button data-id="${patient.id}" class="view-btn text-blue-600 hover:text-blue-800 mr-3 transition-transform transform hover:scale-125" title="View Details"><i class="fas fa-eye"></i></button>
+                    <button data-id="${patient.id}" class="delete-btn text-red-500 hover:text-red-700 transition-transform transform hover:scale-125" title="Delete Patient"><i class="fas fa-trash"></i></button>
+                </td>
+            `;
+            return row;
+        }
+        
+        function renderPatientsTable() {
+            ui.patientsTableBody.innerHTML = '';
+            if (state.filteredPatients.length === 0) {
+                ui.patientsTableBody.innerHTML = `<tr class="animate-fadeIn"><td colspan="5" class="text-center p-8 text-gray-500">No patient records found.</td></tr>`;
+                return;
+            }
+
+            const startIndex = (state.currentPage - 1) * ROWS_PER_PAGE;
+            const paginatedPatients = state.filteredPatients.slice(startIndex, startIndex + ROWS_PER_PAGE);
+
+            paginatedPatients.forEach((patient, index) => {
+                const row = createPatientRow(patient, index);
+                ui.patientsTableBody.appendChild(row);
+            });
+        }
+        
+        function renderPaginationControls() {
+            const totalPages = Math.ceil(state.filteredPatients.length / ROWS_PER_PAGE);
+            ui.pageInfo.textContent = `Page ${state.currentPage} of ${totalPages > 0 ? totalPages : 1}`;
+            ui.prevPageBtn.disabled = state.currentPage === 1;
+            ui.nextPageBtn.disabled = state.currentPage === totalPages || totalPages === 0;
+        }
+
+        function renderPatientDetails(patient) {
+            const age = calculateAge(patient.dob);
+            const fee = calculateFee({ age, status: patient.status });
+            
+            const appointments = db.appointments.getForPatient(patient.id);
+            const prescriptions = db.prescriptions.getForPatient(patient.id);
+
+            let appointmentsHtml = appointments.length > 0 ? appointments.map(a => `<li class="flex justify-between items-center p-2 bg-gray-100 rounded-md"><span>Dr. ${a.doctorName}</span><span class="text-sm text-gray-600">${new Date(a.time).toLocaleString()}</span></li>`).join('') : '<p class="text-gray-500">No appointments found.</p>';
+            let prescriptionsHtml = prescriptions.length > 0 ? prescriptions.map(p => `<div class="p-3 border rounded-md mb-2"><p class="font-semibold">${p.medications}</p><p class="text-xs text-gray-500">Prescribed on: ${new Date(p.createdAt).toLocaleDateString()}</p></div>`).join('') : '<p class="text-gray-500">No prescriptions found.</p>';
+
+            ui.detailsModalBody.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div><strong class="font-medium">Name:</strong> ${patient.name}</div>
+                    <div><strong class="font-medium">Age:</strong> ${age}</div>
+                    <div><strong class="font-medium">DOB:</strong> ${patient.dob}</div>
+                    <div><strong class="font-medium">Status:</strong> <span class="capitalize">${patient.status.replace('-', ' ')}</span></div>
+                    ${patient.employeeId ? `<div><strong class="font-medium">Employee ID:</strong> ${patient.employeeId}</div>` : ''}
+                    <div><strong class="font-medium">Visit Type:</strong> <span class="font-semibold ${patient.visitType === 'emergency' ? 'text-red-600' : 'text-green-600'}">${patient.visitType.toUpperCase()}</span></div>
+                    <div><strong class="font-medium">Department:</strong> ${patient.department}</div>
+                    <div><strong class="font-medium">Consultation Fee:</strong> ₹${fee}</div>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 border-b pb-2">Appointments</h3>
+                        <ul class="space-y-2 mb-4">${appointmentsHtml}</ul>
+                        <form class="add-appointment-form space-y-3" data-patient-id="${patient.id}">
+                            <input type="text" placeholder="Doctor's Name" class="w-full p-2 border rounded-md" required><input type="datetime-local" class="w-full p-2 border rounded-md" required><button type="submit" class="w-full bg-blue-500 text-white p-2 rounded-md hover:bg-blue-600">Add Appointment</button>
+                        </form>
+                    </div>
+                    <div>
+                        <h3 class="text-xl font-semibold mb-4 border-b pb-2">Prescriptions</h3>
+                        <div class="space-y-2 mb-4">${prescriptionsHtml}</div>
+                         <form class="add-prescription-form space-y-3" data-patient-id="${patient.id}">
+                            <textarea placeholder="e.g., Paracetamol 500mg" class="w-full p-2 border rounded-md" rows="3" required></textarea><button type="submit" class="w-full bg-green-500 text-white p-2 rounded-md hover:bg-green-600">Add Prescription</button>
+                        </form>
+                    </div>
+                </div>`;
+        }
+        
+        function toggleDetailsModal(show) {
+            if (show) {
+                ui.detailsModal.classList.remove('hidden');
+                ui.detailsModal.querySelector('.modal').classList.add('scale-100');
+            } else {
+                ui.detailsModal.querySelector('.modal').classList.remove('scale-100');
+                setTimeout(() => ui.detailsModal.classList.add('hidden'), 300);
+            }
+        }
+
+        // --- DATA & STATE MANAGEMENT ---
+        function refreshAndRender() {
+            state.allPatients = db.patients.getAll();
+            state.allPatients.sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const searchTerm = ui.searchInput.value.toLowerCase();
+            const ageGroup = ui.ageFilter.value;
+
+            state.filteredPatients = state.allPatients.filter(patient => {
+                const nameMatch = patient.name.toLowerCase().includes(searchTerm);
+                const idMatch = patient.employeeId ? patient.employeeId.toLowerCase().includes(searchTerm) : false;
+                const age = calculateAge(patient.dob);
+                
+                let ageMatch = true;
+                if (ageGroup === 'child') ageMatch = age < 18;
+                else if (ageGroup === 'adult') ageMatch = age >= 18 && age < 50;
+                else if (ageGroup === 'senior') ageMatch = age >= 50;
+                
+                return (nameMatch || idMatch) && ageMatch;
+            });
+            
+            renderPatientsTable();
+            renderPaginationControls();
+        }
+
+        function seedInitialData() {
+            console.log("Seeding initial data...");
+            const firstNames = ["Aarav", "Vivaan", "Aditya", "Vihaan", "Arjun", "Sai", "Reyansh", "Ayaan", "Krishna", "Ishaan", "Saanvi", "Aanya", "Aadhya", "Aaradhya", "Anika", "Pari", "Diya", "Myra", "Anvi", "Prisha"];
+            const lastNames = ["Sharma", "Verma", "Gupta", "Singh", "Kumar", "Patel", "Shah", "Mehta", "Jain", "Reddy", "Yadav", "Mishra", "Pandey", "Chauhan"];
+            const statuses = ["general", "employee", "family"];
+            const visitTypes = ["opd", "emergency"];
+            const departments = ["General Physician", "Gynaecology", "Orthopedics", "Pediatrics", "Cardiology", "Neurology"];
+            const getRandomItem = (arr) => arr[Math.floor(Math.random() * arr.length)];
+            const getRandomDate = (startYear, endYear) => {
+                const year = Math.floor(Math.random() * (endYear - startYear + 1)) + startYear;
+                const month = String(Math.floor(Math.random() * 12) + 1).padStart(2, '0');
+                const day = String(Math.floor(Math.random() * 28) + 1).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            };
+
+            for (let i = 0; i < 30; i++) {
+                const status = getRandomItem(statuses);
+                const patient = {
+                    name: `${getRandomItem(firstNames)} ${getRandomItem(lastNames)}`,
+                    dob: getRandomDate(1950, 2020),
+                    status: status,
+                    employeeId: (status !== 'general') ? `H${Math.floor(10000 + Math.random() * 90000)}` : null,
+                    visitType: getRandomItem(visitTypes),
+                    department: getRandomItem(departments),
+                };
+                db.patients.add(patient);
+            }
+        }
+        
+        // --- EVENT HANDLERS ---
+        function handleAddPatient(e) {
+            e.preventDefault();
+            const newPatient = {
+                name: document.getElementById('patient-name').value,
+                dob: document.getElementById('patient-dob').value,
+                status: document.getElementById('patient-status').value,
+                employeeId: document.getElementById('employee-id').value || null,
+                visitType: document.getElementById('visit-type').value,
+                department: document.getElementById('department').value,
+            };
+            db.patients.add(newPatient);
+            ui.addPatientForm.reset();
+            ui.employeeIdWrapper.classList.add('hidden');
+            refreshAndRender();
+        }
+
+        function handleTableActions(e) {
+            const viewBtn = e.target.closest('.view-btn');
+            const deleteBtn = e.target.closest('.delete-btn');
+
+            if (viewBtn) {
+                const patientId = viewBtn.dataset.id;
+                const patient = state.allPatients.find(p => p.id === patientId);
+                if (patient) {
+                    renderPatientDetails(patient);
+                    toggleDetailsModal(true);
+                }
+            }
+
+            if (deleteBtn) {
+                const patientId = deleteBtn.dataset.id;
+                if (confirm("Are you sure you want to delete this patient record?")) {
+                    db.patients.delete(patientId);
+                    refreshAndRender();
+                }
+            }
+        }
+        
+        function handleModalFormSubmit(e) {
+            e.preventDefault();
+            const patientId = e.target.dataset.patientId;
+            
+            if (e.target.classList.contains('add-appointment-form')) {
+                const [doctorName, time] = e.target.elements;
+                db.appointments.add({ patientId, doctorName: doctorName.value, time: time.value });
+            }
+
+            if (e.target.classList.contains('add-prescription-form')) {
+                const [medications] = e.target.elements;
+                db.prescriptions.add({ patientId, medications: medications.value });
+            }
+            
+            const patient = state.allPatients.find(p => p.id === patientId);
+            if (patient) renderPatientDetails(patient);
+        }
+
+        function setupEventListeners() {
+            ui.addPatientForm.addEventListener('submit', handleAddPatient);
+            ui.patientStatusSelect.addEventListener('change', () => {
+                const isEmployeeOrFamily = ['employee', 'family'].includes(ui.patientStatusSelect.value);
+                ui.employeeIdWrapper.classList.toggle('hidden', !isEmployeeOrFamily);
+                document.getElementById('employee-id').required = isEmployeeOrFamily;
+            });
+            ui.patientsTableBody.addEventListener('click', handleTableActions);
+            ui.detailsModal.addEventListener('click', (e) => {
+                if (e.target.classList.contains('modal-backdrop') || e.target.closest('.modal-close-btn')) {
+                    toggleDetailsModal(false);
+                }
+            });
+            ui.detailsModalBody.addEventListener('submit', handleModalFormSubmit);
+            ui.searchInput.addEventListener('input', () => { state.currentPage = 1; refreshAndRender(); });
+            ui.ageFilter.addEventListener('change', () => { state.currentPage = 1; refreshAndRender(); });
+            ui.prevPageBtn.addEventListener('click', () => { if (state.currentPage > 1) { state.currentPage--; refreshAndRender(); } });
+            ui.nextPageBtn.addEventListener('click', () => { const totalPages = Math.ceil(state.filteredPatients.length / ROWS_PER_PAGE); if (state.currentPage < totalPages) { state.currentPage++; refreshAndRender(); } });
+        }
+
+        // --- INITIALIZATION ---
+        function main() {
+            if (ui.loadingState) ui.loadingState.parentElement.remove();
+            setupEventListeners();
+            
+            if (db.patients.getAll().length === 0) {
+                seedInitialData();
+            }
+            
+            refreshAndRender();
+        }
+
+        // Start the application
+        main();
+    </script>
+</body>
+</html>
